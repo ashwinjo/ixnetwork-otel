@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 5s       # pull metrics every 5 seconds
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Scrape your Python test script's metrics endpoint
+  # host.docker.internal resolves to your Mac/Linux host from inside Docker
+  - job_name: "ixnetwork-restpy"
+    static_configs:
+      - targets:
+          - "host.docker.internal:8000"
+    scrape_interval: 5s
+
+  # Scrape Prometheus itself (useful for debugging)
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

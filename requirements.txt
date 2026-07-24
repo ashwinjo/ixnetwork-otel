@@ -1,0 +1,24 @@
+# Python 3.11–3.13 required (3.14 breaks protobuf UPB: "Metaclasses with custom tp_new")
+setuptools>=65,<81
+
+# OpenTelemetry core
+opentelemetry-api==1.24.0
+opentelemetry-sdk==1.24.0
+
+# Exporters
+opentelemetry-exporter-otlp-proto-grpc==1.24.0   # traces → Jaeger
+opentelemetry-exporter-otlp-proto-http==1.24.0    # logs → Loki (HTTP only)
+opentelemetry-exporter-prometheus==0.45b0          # metrics → Prometheus scrape endpoint
+
+# Auto-instrumentation for the requests library (used by RestPy under the hood)
+opentelemetry-instrumentation-requests==0.45b0
+
+# Prometheus client (needed by the Prometheus exporter)
+prometheus-client==0.20.0
+
+# Load OTEL_* / SERVICE_* settings from .env
+python-dotenv==1.0.1
+
+# IxNetwork RestPy
+ixnetwork-restpy>=1.0.51
+requests>=2.25.0

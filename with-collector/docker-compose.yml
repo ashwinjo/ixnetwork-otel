@@ -1,0 +1,105 @@
+version: "3.8"
+
+# -----------------------------------------------------------------------
+# IxNetwork RestPy OTEL stack — WITH Collector
+#
+# Flow:
+#   Python app  →  OTEL Collector (:4317 gRPC / :4318 HTTP)
+#                     ├── traces  → Jaeger
+#                     ├── logs    → Loki
+#                     └── metrics → Prometheus (scrapes Collector :8889)
+#
+# UI ports match the root (direct-push) stack — stop that stack first:
+#   cd .. && docker compose down
+#   docker compose up -d
+#
+# Stop and clean up:
+#   docker compose down -v
+# -----------------------------------------------------------------------
+
+services:
+
+  # ------------------------------------------------------------------ #
+  # COLLECTOR — single OTLP ingress for the app                        #
+  # ------------------------------------------------------------------ #
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.0
+    container_name: otel-collector
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./config/otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"   # OTLP gRPC  — app pushes traces / metrics / logs here
+      - "4318:4318"   # OTLP HTTP  — optional (logs can use this too)
+      - "8889:8889"   # Prometheus scrape target (metrics exporter)
+    depends_on:
+      - jaeger
+      - loki
+    networks:
+      - otel-net
+
+  # ------------------------------------------------------------------ #
+  # TRACES — Jaeger (OTLP only on the Docker network; app never hits it)#
+  # ------------------------------------------------------------------ #
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: jaeger
+    ports:
+      - "16686:16686"   # Jaeger UI only — no host :4317 (Collector owns that)
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - otel-net
+
+  # ------------------------------------------------------------------ #
+  # LOGS — Grafana Loki                                                #
+  # ------------------------------------------------------------------ #
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./config/loki-config.yaml:/etc/loki/local-config.yaml:ro
+    networks:
+      - otel-net
+
+  # ------------------------------------------------------------------ #
+  # METRICS — Prometheus scrapes the Collector, not the app            #
+  # ------------------------------------------------------------------ #
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - otel-collector
+    networks:
+      - otel-net
+
+  # ------------------------------------------------------------------ #
+  # VISUALIZATION — Grafana                                            #
+  # ------------------------------------------------------------------ #
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+    volumes:
+      - ./config/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+    depends_on:
+      - jaeger
+      - loki
+      - prometheus
+    networks:
+      - otel-net
+
+networks:
+  otel-net:
+    driver: bridge

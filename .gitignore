@@ -1,0 +1,15 @@
+# Secrets / local config
+.env
+**/.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local / OS
+.DS_Store
+restpy.log
+*.log

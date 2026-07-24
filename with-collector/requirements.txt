@@ -1,0 +1,19 @@
+# Python 3.11–3.13 required (3.14 breaks protobuf UPB: "Metaclasses with custom tp_new")
+setuptools>=65,<81
+
+# OpenTelemetry core
+opentelemetry-api==1.24.0
+opentelemetry-sdk==1.24.0
+
+# OTLP gRPC exporters — traces, logs, and metrics all go to the Collector
+opentelemetry-exporter-otlp-proto-grpc==1.24.0
+
+# Auto-instrumentation for the requests library (used by RestPy under the hood)
+opentelemetry-instrumentation-requests==0.45b0
+
+# Load OTEL_* / SERVICE_* settings from .env
+python-dotenv==1.0.1
+
+# IxNetwork RestPy
+ixnetwork-restpy>=1.0.51
+requests>=2.25.0

@@ -1,0 +1,38 @@
+apiVersion: 1
+
+datasources:
+
+  # Traces
+  - name: Jaeger
+    type: jaeger
+    url: http://jaeger:16686
+    access: proxy
+    isDefault: false
+    jsonData:
+      tracesToLogsV2:
+        # Links a Jaeger trace directly to the matching Loki logs
+        datasourceUid: loki
+        filterByTraceID: true
+        filterBySpanID: true
+
+  # Logs
+  - name: Loki
+    type: loki
+    uid: loki
+    url: http://loki:3100
+    access: proxy
+    isDefault: false
+    jsonData:
+      derivedFields:
+        # When a log line contains a trace_id, make it a clickable link to Jaeger
+        - name: TraceID
+          matcherRegex: '"trace_id":"(\w+)"'
+          url: "$${__value.raw}"
+          datasourceUid: jaeger
+
+  # Metrics
+  - name: Prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    access: proxy
+    isDefault: true
